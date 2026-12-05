@@ -1,86 +1,59 @@
 import pytest
-from src.generators import (
-    filter_by_currency,
-    transaction_descriptions,
-    card_number_generator,
-)
+from decorators import log
 
 
-@pytest.fixture
-def sample_transactions():
-    """Фикстура с тестовыми транзакциями."""
-    return [
-        {
-            "id": 1,
-            "operationAmount": {"currency": {"code": "USD", "name": "US Dollar"}},
-            "description": "Перевод организации",
-        },
-        {
-            "id": 2,
-            "operationAmount": {"currency": {"code": "RUB", "name": "Ruble"}},
-            "description": "Перевод со счета на счет",
-        },
-        {
-            "id": 3,
-            "operationAmount": {"currency": {"code": "USD", "name": "US Dollar"}},
-            "description": "Перевод с карты на карту",
-        },
-        {},  # Транзакция без данных
-    ]
+def test_log_success_console(capsys: pytest.CaptureFixture) -> None:
+    """Тест: успешное выполнение с выводом в консоль."""
+
+    @log()
+    def add(a: int, b: int) -> int:
+        return a + b
+
+    assert add(1, 2) == 3
+    captured = capsys.readouterr()
+    assert captured.out == "add ok\n"
 
 
-def test_filter_by_currency_usd(sample_transactions):
-    """Тест фильтрации по валюте USD."""
-    gen = filter_by_currency(sample_transactions, "USD")
-    result = list(gen)
-    assert len(result) == 2
-    # Чтобы не было длинной строки, используем цикл
-    for tx in result:
-        code = tx["operationAmount"]["currency"]["code"]
-        assert code == "USD"
+def test_log_error_console(capsys: pytest.CaptureFixture) -> None:
+    """Тест: обработка ошибки с выводом в консоль."""
+
+    @log()
+    def divide(a: int, b: int) -> float:
+        return a / b
+
+    with pytest.raises(ZeroDivisionError):
+        divide(1, 0)
+
+    captured = capsys.readouterr()
+    assert captured.out == "divide error: division by zero. Inputs: (1, 0), {}\n"
 
 
-def test_filter_by_currency_empty_result(sample_transactions):
-    """Тест, когда нет транзакций с нужной валютой."""
-    gen = filter_by_currency(sample_transactions, "EUR")
-    assert list(gen) == []
+def test_log_success_file(tmp_path) -> None:
+    """Тест: успешное выполнение с записью в файл."""
+    file_path = tmp_path / "test_log.txt"
+
+    @log(filename=str(file_path))
+    def multiply(a: int, b: int) -> int:
+        return a * b
+
+    assert multiply(2, 3) == 6
+
+    with open(file_path, 'r', encoding='utf-8') as f:
+        content = f.read()
+    assert content == "multiply ok\n"
 
 
-def test_transaction_descriptions(sample_transactions):
-    """Тест генератора описаний."""
-    gen = transaction_descriptions(sample_transactions)
-    result = list(gen)
-    assert len(result) == 4
-    assert result[0] == "Перевод организации"
-    assert result[3] == ""  # Для пустого словаря
+def test_log_error_file(tmp_path) -> None:
+    """Тест: обработка ошибки с записью в файл."""
+    file_path = tmp_path / "test_error_log.txt"
 
+    @log(filename=str(file_path))
+    def faulty_func(a: int) -> None:
+        raise ValueError("Custom error")
 
-@pytest.mark.parametrize(
-    "start, stop, expected",
-    [
-        (
-            1,
-            5,
-            [
-                "0000 0000 0000 0001",
-                "0000 0000 0000 0002",
-                "0000 0000 0000 0003",
-                "0000 0000 0000 0004",
+    with pytest.raises(ValueError):
+        faulty_func(5)
 
-                "0000 0000 0000 0005",
-            ],
-        ),
-        (
-            9999999999999998,
-            9999999999999999,
-            [
-                "9999 9999 9999 9998",
-                "9999 9999 9999 9999",
-            ],
-        ),
-    ],
-)
-def test_card_number_generator(start, stop, expected):
-    """Параметризованный тест генератора номеров карт."""
-    gen = card_number_generator(start, stop)
-    assert list(gen) == expected
+    with open(file_path, 'r', encoding='utf-8') as f:
+        content = f.read()
+    assert content == "faulty_func error: Custom error. Inputs: (5,), {}\n"
