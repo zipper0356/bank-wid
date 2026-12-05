@@ -23,13 +23,13 @@ def log(filename: str | None = None) -> Callable[[Callable[P, R]], Callable[P, R
                 # Выполняем функцию
                 result = func(*args, **kwargs)
                 log_message = f"{func.__name__} ok"
-                return result  # ВАЖНО: возвращаем результат, как просил наставник
+                return result
             except Exception as e:
-                # Формируем сообщение об ошибке строго по ТЗ
+
                 log_message = f"{func.__name__} error: {e}. Inputs: {args}, {kwargs}"
-                raise e  # Пробрасываем ошибку дальше
+                raise e
             finally:
-                # Логирование (сработает в любом случае)
+
                 if filename:
                     with open(filename, 'a', encoding='utf-8') as file:
                         file.write(log_message + '\n')
