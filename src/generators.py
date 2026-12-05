@@ -9,7 +9,7 @@ def filter_by_currency(
     Возвращает итератор, который выдает транзакции по одной.
     """
     for transaction in transactions:
-        # Безопасно достаем код валюты из вложенного словаря
+
         transaction_currency = (
             transaction.get("operationAmount", {}).get("currency", {}).get("code")
         )
@@ -33,9 +33,9 @@ def card_number_generator(start: int, stop: int) -> Iterator[str]:
     Принимает начальное и конечное значение (включительно).
     """
     for number in range(start, stop + 1):
-        # Превращаем число в строку и добиваем нулями до 16 символов
+
         card_number = str(number).zfill(16)
-        # Форматируем с пробелами
+
         formatted_card = (
             f"{card_number[:4]} {card_number[4:8]} "
             f"{card_number[8:12]} {card_number[12:]}"
