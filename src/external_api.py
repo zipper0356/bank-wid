@@ -1,5 +1,6 @@
 import os
 from typing import Any
+
 import requests
 from dotenv import load_dotenv
 
@@ -16,19 +17,32 @@ def convert_to_rub(transaction: dict[str, Any]) -> float:
     :param transaction: Словарь с данными о транзакции.
     :return: Сумма в рублях (float).
     """
-    amount_str = transaction.get("operationAmount", {}).get("amount", "0")
-    currency = transaction.get("operationAmount", {}).get("currency", {}).get("code", "RUB")
+    # Безопасно извлекаем сумму и валюту
+    operation_amount = transaction.get("operationAmount", {})
+    amount_str = operation_amount.get("amount", "0")
+    currency = operation_amount.get("currency", {}).get("code", "RUB")
 
     try:
         amount = float(amount_str)
     except ValueError:
         return 0.0
 
+    # Если валюта уже рубли, API не нужен
     if currency == "RUB":
         return amount
 
     api_key = os.getenv("API_KEY")
-    url = f"https://api.apilayer.com/exchangerates_data/convert?to=RUB&from={currency}&amount={amount}"
+
+    # Если ключа нет, возвращаем 0.0 (это спасает от ошибки типов в mypy)
+    if not api_key:
+        return 0.0
+
+    # Разбиваем длинную строку URL на части (решает ошибку flake8 E501)
+    url = (
+        f"https://api.apilayer.com/exchangerates_data/convert"
+        f"?to=RUB&from={currency}&amount={amount}"
+    )
+
     headers = {"apikey": api_key}
 
     try:
@@ -36,6 +50,6 @@ def convert_to_rub(transaction: dict[str, Any]) -> float:
         response.raise_for_status()
         data = response.json()
         return float(data.get("result", 0.0))
-    except Exception as e:
-        print(f"Ошибка при конвертации: {e}")
+    except Exception:
+        # При любой ошибке API (сеть, неверный ключ и т.д.) возвращаем 0.0
         return 0.0

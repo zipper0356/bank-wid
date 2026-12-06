@@ -1,11 +1,9 @@
-import json
+
 from unittest.mock import mock_open, patch
-import pytest
-from src.utils import load_operations
+
 from src.external_api import convert_to_rub
+from src.utils import load_operations
 
-
-# ========== ТЕСТЫ ДЛЯ UTILS ==========
 
 @patch("builtins.open", new_callable=mock_open, read_data='[{"id": 1}, {"id": 2}]')
 def test_load_operations_success(mock_file) -> None:
