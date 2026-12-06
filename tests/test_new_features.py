@@ -27,8 +27,6 @@ def test_load_operations_file_not_found(mock_file) -> None:
     assert result == []
 
 
-# ========== ТЕСТЫ ДЛЯ EXTERNAL_API ==========
-
 def test_convert_to_rub_already_rub() -> None:
     """Тест: если валюта уже рубли, API не вызывается."""
     transaction = {"operationAmount": {"amount": "1000.0", "currency": {"code": "RUB"}}}
@@ -40,7 +38,6 @@ def test_convert_to_rub_usd_api_call(mock_get) -> None:
     """Тест: конвертация USD через Mock API."""
     transaction = {"operationAmount": {"amount": "100.0", "currency": {"code": "USD"}}}
 
-    # Имитируем успешный ответ от API
     mock_get.return_value.status_code = 200
     mock_get.return_value.json.return_value = {"result": 7500.0}
 
@@ -54,7 +51,6 @@ def test_convert_to_rub_api_error(mock_get) -> None:
     """Тест: если API вернул ошибку, возвращаем 0.0."""
     transaction = {"operationAmount": {"amount": "100.0", "currency": {"code": "EUR"}}}
 
-    # Имитируем ошибку сети или 500-й ответ
     mock_get.side_effect = Exception("API Error")
 
     result = convert_to_rub(transaction)
