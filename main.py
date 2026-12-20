@@ -13,6 +13,9 @@ ALLOWED_STATUSES = ("EXECUTED", "CANCELED", "PENDING")
 def format_date(date_str: str) -> str:
     """
     Преобразует дату из ISO-формата в формат ДД.ММ.ГГГГ.
+
+    :param date_str: Строка с датой.
+    :return: Отформатированная дата.
     """
     match = re.match(r"(\d{4})-(\d{2})-(\d{2})", str(date_str))
     if match:
@@ -23,7 +26,10 @@ def format_date(date_str: str) -> str:
 
 def mask_requisite(value: str) -> str:
     """
-    Маскирует номер карты или счета.
+    Маскирует номер карты или счета, сохраняя платежную систему.
+
+    :param value: Исходная строка с реквизитом.
+    :return: Замаскированная строка.
     """
     if not value:
         return ""
@@ -46,10 +52,14 @@ def get_transaction_amount_and_currency(
 ) -> tuple[float, str]:
     """
     Извлекает сумму и код валюты из словаря операции.
+
+    :param operation: Словарь с данными транзакции.
+    :return: Кортеж (сумма, код валюты).
     """
     op_amount = operation.get("operationAmount")
     if isinstance(op_amount, dict):
-        amount = float(op_amount.get("amount", 0))
+        raw_amount = op_amount.get("amount", 0)
+        amount = float(raw_amount)
         currency_info = op_amount.get("currency", {})
         currency = (
             str(currency_info.get("code", "RUB"))
@@ -58,7 +68,8 @@ def get_transaction_amount_and_currency(
         )
         return amount, currency
 
-    amount = float(operation.get("amount", 0) or 0)
+    raw_flat_amount = operation.get("amount", 0)
+    amount = float(raw_flat_amount or 0)
     currency = str(operation.get("currency_code") or operation.get("currency") or "RUB")
     return amount, currency
 
@@ -66,6 +77,9 @@ def get_transaction_amount_and_currency(
 def filter_rub(transactions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """
     Оставляет только рублевые транзакции.
+
+    :param transactions: Список операций.
+    :return: Отфильтрованный список рублевых операций.
     """
     result: list[dict[str, Any]] = []
     for op in transactions:
@@ -78,6 +92,9 @@ def filter_rub(transactions: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def ask_yes_no(prompt: str) -> bool:
     """
     Запрашивает у пользователя ответ Да/Нет.
+
+    :param prompt: Текст вопроса.
+    :return: True, если пользователь ответил «да», иначе False.
     """
     while True:
         print(f"{prompt} Да/Нет")
@@ -87,9 +104,63 @@ def ask_yes_no(prompt: str) -> bool:
         print("Пожалуйста, введите 'Да' или 'Нет'.")
 
 
+def format_requisites(from_val: str, to_val: str) -> str:
+    """
+    Формирует строку с замаскированными реквизитами.
+
+    :param from_val: Реквизит отправителя.
+    :param to_val: Реквизит получателя.
+    :return: Строка с реквизитами.
+    """
+    if from_val and to_val:
+        return f"{mask_requisite(from_val)} -> {mask_requisite(to_val)}"
+    if to_val:
+        return mask_requisite(to_val)
+    if from_val:
+        return mask_requisite(from_val)
+    return ""
+
+
+def format_amount_line(amount: float, currency: str) -> str:
+    """
+    Формирует строку с суммой операции.
+
+    :param amount: Сумма операции.
+    :param currency: Код валюты.
+    :return: Строка вида 'Сумма: 100 руб.'.
+    """
+    currency_label = "руб." if currency.upper() == "RUB" else currency
+    amount_str = str(int(amount)) if amount.is_integer() else str(amount)
+    return f"Сумма: {amount_str} {currency_label}"
+
+
+def print_transaction(operation: dict[str, Any]) -> None:
+    """
+    Выводит одну транзакцию в консоль.
+
+    :param operation: Словарь с данными транзакции.
+    :return: None
+    """
+    date_str = format_date(str(operation.get("date", "")))
+    description = str(operation.get("description", ""))
+    from_val = str(operation.get("from", "") or "")
+    to_val = str(operation.get("to", "") or "")
+    amount, currency = get_transaction_amount_and_currency(operation)
+
+    print()
+    print(f"{date_str} {description}")
+    requisites = format_requisites(from_val, to_val)
+    if requisites:
+        print(requisites)
+    print(format_amount_line(amount, currency))
+
+
 def print_transactions(transactions: list[dict[str, Any]]) -> None:
     """
     Выводит отформатированный список транзакций в консоль.
+
+    :param transactions: Список операций для вывода.
+    :return: None
     """
     if not transactions:
         print(
@@ -98,30 +169,15 @@ def print_transactions(transactions: list[dict[str, Any]]) -> None:
         return
 
     print(f"Всего банковских операций в выборке: {len(transactions)}")
-    for op in transactions:
-        date_str = format_date(str(op.get("date", "")))
-        description = str(op.get("description", ""))
-        from_val = str(op.get("from", "") or "")
-        to_val = str(op.get("to", "") or "")
-        amount, currency = get_transaction_amount_and_currency(op)
-
-        print()
-        print(f"{date_str} {description}")
-        if from_val and to_val:
-            print(f"{mask_requisite(from_val)} -> {mask_requisite(to_val)}")
-        elif to_val:
-            print(mask_requisite(to_val))
-        elif from_val:
-            print(mask_requisite(from_val))
-
-        currency_label = "руб." if currency.upper() == "RUB" else currency
-        amount_str = str(int(amount)) if amount.is_integer() else str(amount)
-        print(f"Сумма: {amount_str} {currency_label}")
+    for operation in transactions:
+        print_transaction(operation)
 
 
-def main() -> None:
+def choose_transactions() -> list[dict[str, Any]]:
     """
-    Основная логика работы программы с банковскими транзакциями.
+    Выводит меню и загружает транзакции из выбранного источника.
+
+    :return: Список транзакций.
     """
     print("Привет! Добро пожаловать в программу работы " "с банковскими транзакциями.")
     print("Выберите необходимый пункт меню:")
@@ -136,14 +192,20 @@ def main() -> None:
 
     if choice == "1":
         print("Для обработки выбран JSON-файл.")
-        transactions = load_operations("data/operations.json")
-    elif choice == "2":
+        return load_operations("data/operations.json")
+    if choice == "2":
         print("Для обработки выбран CSV-файл.")
-        transactions = read_csv_transactions("data/transactions.csv")
-    else:
-        print("Для обработки выбран XLSX-файл.")
-        transactions = read_excel_transactions("data/transactions_excel.xlsx")
+        return read_csv_transactions("data/transactions.csv")
+    print("Для обработки выбран XLSX-файл.")
+    return read_excel_transactions("data/transactions_excel.xlsx")
 
+
+def prompt_status() -> str:
+    """
+    Запрашивает у пользователя статус операции.
+
+    :return: Код статуса в верхнем регистре.
+    """
     statuses_str = ", ".join(ALLOWED_STATUSES)
     status = ""
     while status not in ALLOWED_STATUSES:
@@ -153,25 +215,61 @@ def main() -> None:
         status = raw_status.upper()
         if status not in ALLOWED_STATUSES:
             print(f'Статус операции "{raw_status}" недоступен.')
+    return status
 
-    print(f'Операции отфильтрованы по статусу "{status}"')
-    filtered = [op for op in transactions if str(op.get("state", "")).upper() == status]
 
-    if ask_yes_no("Отсортировать операции по дате?"):
-        order = ""
-        while order not in ("по возрастанию", "по убыванию"):
-            print("Отсортировать по возрастанию или по убыванию?")
-            order = input().strip().lower()
-        filtered = sort_by_date(filtered, reverse=(order == "по убыванию"))
+def apply_date_sorting(
+    transactions: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """
+    Спрашивает пользователя о сортировке и сортирует операции по дате.
 
+    :param transactions: Список операций.
+    :return: Отсортированный или исходный список.
+    """
+    if not ask_yes_no("Отсортировать операции по дате?"):
+        return transactions
+
+    order = ""
+    while order not in ("по возрастанию", "по убыванию"):
+        print("Отсортировать по возрастанию или по убыванию?")
+        order = input().strip().lower()
+    return sort_by_date(transactions, reverse=(order == "по убыванию"))
+
+
+def apply_additional_filters(
+    transactions: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """
+    Применяет фильтр по рублям и поиск по описанию.
+
+    :param transactions: Список операций.
+    :return: Отфильтрованный список.
+    """
+    filtered = transactions
     if ask_yes_no("Выводить только рублевые транзакции?"):
         filtered = filter_rub(filtered)
 
-    if ask_yes_no("Отфильтровать список транзакций по определенному слову в описании?"):
+    question = "Отфильтровать список транзакций " "по определенному слову в описании?"
+    if ask_yes_no(question):
         print("Введите слово для поиска:")
         word = input().strip()
         filtered = process_bank_search(filtered, word)
+    return filtered
 
+
+def main() -> None:
+    """
+    Основная логика работы программы с банковскими транзакциями.
+
+    :return: None
+    """
+    transactions = choose_transactions()
+    status = prompt_status()
+    print(f'Операции отфильтрованы по статусу "{status}"')
+    filtered = [op for op in transactions if str(op.get("state", "")).upper() == status]
+    filtered = apply_date_sorting(filtered)
+    filtered = apply_additional_filters(filtered)
     print("Распечатываю итоговый список транзакций...")
     print_transactions(filtered)
 

@@ -22,8 +22,9 @@ def test_format_date() -> None:
 def test_mask_requisite() -> None:
     """Проверка маскирования карт и счетов."""
     assert mask_requisite("Счет 73654108430135874305") == "Счет **4305"
-    assert mask_requisite("MasterCard 7158300734726758") == (
-        "MasterCard 7158 30** **** 6758"
+    assert (
+        mask_requisite("MasterCard 7158300734726758")
+        == "MasterCard 7158 30** **** 6758"
     )
     assert mask_requisite("") == ""
     assert mask_requisite("abc") == "abc"
