@@ -28,3 +28,13 @@ print(executed_ops)
 # Сортировка
 sorted_ops = sort_by_date(operations, reverse=False)
 print(sorted_ops)
+
+## Модуль 16. Работа с CSV и Excel-файлами
+
+В проект добавлена поддержка чтения финансовых транзакций из табличных форматов с использованием библиотеки `pandas`:
+
+*   **Чтение CSV:** Функция `read_csv_transactions` в модуле `src/file_readers.py`.
+*   **Чтение Excel (.xlsx):** Функция `read_excel_transactions` в модуле `src/file_readers.py`.
+*   **Тестирование:** Написаны тесты `tests/test_file_readers.py` с использованием `unittest.mock` (`Mock` и `patch`).
+*   **Зависимости:** Добавлены библиотеки `pandas` и `openpyxl`.
+* 
