@@ -2,14 +2,28 @@ from typing import Any
 
 
 def filter_by_state(
-    data: list[dict[str, Any]], state: str = "EXECUTED"
+    operations: list[dict[str, Any]], state: str = "EXECUTED"
 ) -> list[dict[str, Any]]:
-    """Фильтрует список словарей по ключу 'state'."""
-    return [item for item in data if item.get("state") == state]
+    """
+    Фильтрует список операций по заданному состоянию (state).
+
+    :param operations: Список словарей с операциями.
+    :param state: Состояние операции для фильтрации.
+    :return: Отфильтрованный список операций.
+    """
+    return [op for op in operations if op.get("state") == state]
 
 
 def sort_by_date(
-    data: list[dict[str, Any]], reverse: bool = True
+    operations: list[dict[str, Any]], reverse: bool = False
 ) -> list[dict[str, Any]]:
-    """Сортирует список словарей по ключу 'date'."""
-    return sorted(data, key=lambda x: x.get("date", ""), reverse=reverse)
+    """
+    Сортирует список операций по дате.
+
+    :param operations: Список словарей с операциями.
+    :param reverse: Флаг направления сортировки (False — по возрастанию).
+    :return: Отсортированный список операций.
+    """
+    return sorted(
+        operations, key=lambda x: str(x.get("date", "")), reverse=reverse
+    )
