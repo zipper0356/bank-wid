@@ -7,14 +7,11 @@ def process_bank_search(
     data: list[dict[str, Any]], search: str
 ) -> list[dict[str, Any]]:
     """
-    Ищет банковские операции, в описании которых встречается заданная строка.
-
-    :param data: Список словарей с данными о транзакциях.
-    :param search: Строка для поиска в поле description.
-    :return: Список словарей с подходящими операциями.
+    Ищет банковские операции, в описании которых встречается строка.
     """
     if not search:
         return data
+
     pattern = re.compile(re.escape(search), re.IGNORECASE)
     result: list[dict[str, Any]] = []
     for operation in data:
@@ -29,10 +26,6 @@ def process_bank_operations(
 ) -> dict[str, int]:
     """
     Подсчитывает количество операций по заданным категориям.
-
-    :param data: Список словарей с данными о транзакциях.
-    :param categories: Список названий категорий для подсчета.
-    :return: Словарь, где ключи — категории, а значения — количество операций.
     """
     found_categories: list[str] = []
     for operation in data:
