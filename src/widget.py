@@ -4,11 +4,7 @@ from src.masks import get_mask_account, get_mask_card_number
 
 
 def mask_account_card(info_string: str) -> str:
-    """
-    Принимает строку с типом и номером карты/счета.
-    Возвращает строку с замаскированным номером.
-    """
-
+    """Маскирует номер карты или счета."""
     if not info_string or not info_string.strip():
         return "Ошибка: пустой ввод"
 
@@ -21,22 +17,16 @@ def mask_account_card(info_string: str) -> str:
     name = " ".join(parts[:-1])
 
     if "Счет" in name or "счет" in name:
-        masked_number = get_mask_account(number)
+        return f"{name} {get_mask_account(number)}"
     else:
-        masked_number = get_mask_card_number(number)
-
-    return f"{name} {masked_number}"
+        return f"{name} {get_mask_card_number(number)}"
 
 
 def get_date(date_string: str) -> str:
-    """
-    Принимает строку с датой в ISO-формате.
-    Возвращает строку с датой в формате ДД.ММ.ГГГГ.
-    """
+    """Преобразует дату из ISO-формата в ДД.ММ.ГГГГ."""
     try:
-
         dt = datetime.fromisoformat(date_string)
-        # Форматируем в нужный вид
         return dt.strftime("%d.%m.%Y")
     except ValueError:
-        return "Ошибка: некорректный формат даты"
+
+        return "Некорректный формат даты"

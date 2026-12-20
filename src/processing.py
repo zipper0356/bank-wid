@@ -6,6 +6,10 @@ def filter_by_state(
 ) -> list[dict[str, Any]]:
     """
     Фильтрует список операций по заданному состоянию (state).
+
+    :param operations: Список словарей с операциями.
+    :param state: Состояние операции для фильтрации.
+    :return: Отфильтрованный список операций.
     """
     return [op for op in operations if op.get("state") == state]
 
@@ -15,5 +19,11 @@ def sort_by_date(
 ) -> list[dict[str, Any]]:
     """
     Сортирует список операций по дате.
+
+    :param operations: Список словарей с операциями.
+    :param reverse: Флаг направления сортировки (False — по возрастанию).
+    :return: Отсортированный список операций.
     """
-    return sorted(operations, key=lambda x: x.get("date", ""), reverse=reverse)
+    return sorted(
+        operations, key=lambda x: str(x.get("date", "")), reverse=reverse
+    )
