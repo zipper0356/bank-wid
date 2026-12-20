@@ -1,17 +1,35 @@
+from src.logger_setup import masks_logger
+
+
 def get_mask_card_number(card_number: str) -> str:
-    """Возвращает маску номера карты в формате ХХХХ ХХ** **** ХХХХ."""
-    clean_numbers = card_number.replace("", "")
-    if len(clean_numbers) != 16:
-        return "Ошибка: номер карты должен содержать 16 цифр"
-    return f"{clean_numbers[:4]} {clean_numbers[4:6]}** ****{clean_numbers[-4:]}"
+    """
+    Возвращает маску номера карты в формате: 7000 79** **** 6361.
+    """
+    try:
+        clean_card = str(card_number).replace(" ", "")
+        if not clean_card.isdigit() or len(clean_card) != 16:
+            raise ValueError("Некорректный номер карты")
+
+        masked = f"{clean_card[:4]} {clean_card[4:6]}** " f"**** {clean_card[-4:]}"
+        masks_logger.info(f"Успешно замаскирована карта: {masked}")
+        return masked
+    except Exception as e:
+        masks_logger.error(f"Ошибка при маскировании карты: {e}")
+        return "Некорректный номер карты"
 
 
 def get_mask_account(account_number: str) -> str:
-    """Возвращает маску номера счета в форме **ХХХХ."""
-    if len(account_number) != 20:
-        return "Ошибка:номер счета должен содержать 20 цифры"
-    return f"**{account_number[-4:]}"
+    """
+    Возвращает маску номера счета в формате: **4305.
+    """
+    try:
+        clean_acc = str(account_number).replace(" ", "")
+        if not clean_acc.isdigit():
+            raise ValueError("Некорректный номер счета")
 
-
-def t() -> None:
-    return None
+        masked = f"**{clean_acc[-4:]}"
+        masks_logger.info(f"Успешно замаскирован счет: {masked}")
+        return masked
+    except Exception as e:
+        masks_logger.error(f"Ошибка при маскировании счета: {e}")
+        return "Некорректный номер счета"
