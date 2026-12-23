@@ -1,59 +1,63 @@
-import pytest
-from decorators import log
+from typing import Any
+
+from src.generators import (
+    card_number_generator,
+    filter_by_currency,
+    transaction_descriptions,
+)
+
+SAMPLE_TRANSACTIONS: list[dict[str, Any]] = [
+    {
+        "id": 1,
+        "description": "Перевод организации",
+        "operationAmount": {"currency": {"code": "USD"}},
+    },
+    {
+        "id": 2,
+        "description": "Перевод со счета на счет",
+        "operationAmount": {"currency": {"code": "EUR"}},
+    },
+    {
+        "id": 3,
+        "description": "Открытие вклада",
+        "operationAmount": {"currency": {"code": "USD"}},
+    },
+]
 
 
-def test_log_success_console(capsys: pytest.CaptureFixture) -> None:
-    """Тест: успешное выполнение с выводом в консоль."""
+def test_filter_by_currency() -> None:
+    """Генератор возвращает только операции с нужной валютой."""
+    result = list(filter_by_currency(SAMPLE_TRANSACTIONS, "USD"))
 
-    @log()
-    def add(a: int, b: int) -> int:
-        return a + b
-
-    assert add(1, 2) == 3
-    captured = capsys.readouterr()
-    assert captured.out == "add ok\n"
+    assert len(result) == 2
+    assert result[0]["id"] == 1
+    assert result[1]["id"] == 3
 
 
-def test_log_error_console(capsys: pytest.CaptureFixture) -> None:
-    """Тест: обработка ошибки с выводом в консоль."""
+def test_filter_by_currency_empty() -> None:
+    """Если операций с валютой нет — генератор пустой."""
+    result = list(filter_by_currency(SAMPLE_TRANSACTIONS, "RUB"))
 
-    @log()
-    def divide(a: int, b: int) -> float:
-        return a / b
-
-    with pytest.raises(ZeroDivisionError):
-        divide(1, 0)
-
-    captured = capsys.readouterr()
-    assert captured.out == "divide error: division by zero. Inputs: (1, 0), {}\n"
+    assert result == []
 
 
-def test_log_success_file(tmp_path) -> None:
-    """Тест: успешное выполнение с записью в файл."""
-    file_path = tmp_path / "test_log.txt"
+def test_transaction_descriptions() -> None:
+    """Генератор по очереди выдаёт описания операций."""
+    descriptions = list(transaction_descriptions(SAMPLE_TRANSACTIONS))
 
-    @log(filename=str(file_path))
-    def multiply(a: int, b: int) -> int:
-        return a * b
-
-    assert multiply(2, 3) == 6
-
-    with open(file_path, 'r', encoding='utf-8') as f:
-        content = f.read()
-    assert content == "multiply ok\n"
+    assert descriptions == [
+        "Перевод организации",
+        "Перевод со счета на счет",
+        "Открытие вклада",
+    ]
 
 
-def test_log_error_file(tmp_path) -> None:
-    """Тест: обработка ошибки с записью в файл."""
-    file_path = tmp_path / "test_error_log.txt"
+def test_card_number_generator() -> None:
+    """Генератор номеров карт форматирует числа в 16 цифр."""
+    cards = list(card_number_generator(1, 3))
 
-    @log(filename=str(file_path))
-    def faulty_func(a: int) -> None:
-        raise ValueError("Custom error")
-
-    with pytest.raises(ValueError):
-        faulty_func(5)
-
-    with open(file_path, 'r', encoding='utf-8') as f:
-        content = f.read()
-    assert content == "faulty_func error: Custom error. Inputs: (5,), {}\n"
+    assert cards == [
+        "0000 0000 0000 0001",
+        "0000 0000 0000 0002",
+        "0000 0000 0000 0003",
+    ]
